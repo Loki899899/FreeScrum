@@ -28,17 +28,20 @@ Open source scrum and task management tool for agile teams.
 ## Tech Stack
 
 ### Frontend
-- [Next.js 15](https://nextjs.org/) - React framework with App Router
+- [Next.js 16](https://nextjs.org/) - React framework with App Router
+- [React 19](https://react.dev/) - UI library
 - [TypeScript](https://www.typescriptlang.org/) - Type safety
-- [Tailwind CSS](https://tailwindcss.com/) - Styling
+- [Tailwind CSS 4](https://tailwindcss.com/) - Styling
 - [@tanstack/react-query](https://tanstack.com/query) - Data fetching
 - [Zustand](https://zustand-demo.surge.sh/) - State management
+- [React Hook Form](https://react-hook-form.com/) - Form handling
 
 ### Backend
-- [FastAPI](https://fastapi.tiangolo.com/) - Modern Python web framework
-- [SQLAlchemy](https://www.sqlalchemy.org/) - SQL toolkit and ORM
-- [Pydantic](https://pydantic.dev/) - Data validation
+- [FastAPI 0.135](https://fastapi.tiangolo.com/) - Modern Python web framework
+- [SQLAlchemy 2.0](https://www.sqlalchemy.org/) - SQL toolkit and ORM
+- [Pydantic 2](https://pydantic.dev/) - Data validation
 - [Python-Jose](https://python-jose.readthedocs.io/) - JWT authentication
+- [Uvicorn](https://www.uvicorn.org/) - ASGI server
 
 ### Database
 - [PostgreSQL](https://www.postgresql.org/) - Primary database
