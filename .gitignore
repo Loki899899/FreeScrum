@@ -1,6 +1,30 @@
+# Dependencies
 node_modules/
+
+# Environment
 .env
 .env.local
-next-env.d.ts
+
+# Build outputs
 .next/
 dist/
+build/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
