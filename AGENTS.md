@@ -45,6 +45,9 @@ cd frontend
 npm run dev      # Development server (localhost:3000)
 npm run build    # Production build
 npm run lint     # Run ESLint
+npm run test     # Run tests in watch mode
+npm run test:run # Run tests once
+npm run test:coverage  # Run tests with coverage
 ```
 
 ### Backend
