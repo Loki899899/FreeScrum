@@ -19,7 +19,6 @@ class TestProjects:
         assert "id" in data
         assert data["owner_id"] is not None
 
-    @pytest.mark.skip(reason="Needs error handling for unique constraint")
     def test_create_project_duplicate_key(self, client, auth_headers):
         client.post(
             "/api/v1/projects/",
@@ -32,6 +31,7 @@ class TestProjects:
             headers=auth_headers,
         )
         assert response.status_code == 400
+        assert "already exists" in response.json()["detail"]
 
     def test_list_projects(self, client, auth_headers):
         client.post(

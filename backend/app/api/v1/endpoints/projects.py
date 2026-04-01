@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from typing import List
 
 from app.db.database import get_db
@@ -34,8 +35,16 @@ def create_project(
         owner_id=current_user.id
     )
     db.add(db_project)
-    db.commit()
-    db.refresh(db_project)
+    
+    try:
+        db.commit()
+        db.refresh(db_project)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Project key already exists"
+        )
     
     member = ProjectMember(
         project_id=db_project.id,
