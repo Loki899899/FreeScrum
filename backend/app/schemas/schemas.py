@@ -52,6 +52,10 @@ class SprintCreate(SprintBase):
     pass
 
 
+class SprintStatusUpdate(BaseModel):
+    status: str
+
+
 class SprintResponse(SprintBase):
     id: int
     project_id: int
@@ -85,6 +89,10 @@ class TaskUpdate(BaseModel):
     story_points: int | None = None
     sprint_id: int | None = None
     assignee_id: int | None = None
+
+
+class TaskStatusUpdate(BaseModel):
+    status: str
 
 
 class TaskResponse(TaskBase):

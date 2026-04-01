@@ -4,7 +4,7 @@ from typing import List
 
 from app.db.database import get_db
 from app.models.models import Task, ProjectMember, Sprint, User
-from app.schemas.schemas import TaskCreate, TaskUpdate, TaskResponse
+from app.schemas.schemas import TaskCreate, TaskUpdate, TaskResponse, TaskStatusUpdate
 from app.api.v1.endpoints.auth import get_current_user
 
 router = APIRouter()
@@ -87,6 +87,31 @@ def get_task(
     task = db.query(Task).filter(Task.id == task_id, Task.project_id == project_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+    return task
+
+
+@router.put("/{task_id}/status", response_model=TaskResponse)
+def update_task_status(
+    project_id: int,
+    task_id: int,
+    status_update: TaskStatusUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    member = db.query(ProjectMember).filter(
+        ProjectMember.project_id == project_id,
+        ProjectMember.user_id == current_user.id
+    ).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    task = db.query(Task).filter(Task.id == task_id, Task.project_id == project_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    
+    task.status = status_update.status
+    db.commit()
+    db.refresh(task)
     return task
 
 

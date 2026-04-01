@@ -4,7 +4,7 @@ from typing import List
 
 from app.db.database import get_db
 from app.models.models import Sprint, ProjectMember, User
-from app.schemas.schemas import SprintCreate, SprintResponse
+from app.schemas.schemas import SprintCreate, SprintResponse, SprintStatusUpdate
 from app.api.v1.endpoints.auth import get_current_user
 
 router = APIRouter()
@@ -71,6 +71,31 @@ def get_sprint(
     sprint = db.query(Sprint).filter(Sprint.id == sprint_id, Sprint.project_id == project_id).first()
     if not sprint:
         raise HTTPException(status_code=404, detail="Sprint not found")
+    return sprint
+
+
+@router.put("/{sprint_id}/status", response_model=SprintResponse)
+def update_sprint_status(
+    project_id: int,
+    sprint_id: int,
+    status_update: SprintStatusUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    member = db.query(ProjectMember).filter(
+        ProjectMember.project_id == project_id,
+        ProjectMember.user_id == current_user.id
+    ).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    sprint = db.query(Sprint).filter(Sprint.id == sprint_id, Sprint.project_id == project_id).first()
+    if not sprint:
+        raise HTTPException(status_code=404, detail="Sprint not found")
+    
+    sprint.status = status_update.status
+    db.commit()
+    db.refresh(sprint)
     return sprint
 
 
