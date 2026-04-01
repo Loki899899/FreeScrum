@@ -45,7 +45,7 @@ class TestAuth:
     def test_login(self, client, test_user):
         response = client.post(
             "/api/v1/auth/login",
-            data={"username": "testuser", "password": "testpass123"},
+            json={"username": "testuser", "password": "testpass123"},
         )
         assert response.status_code == 200
         data = response.json()
@@ -55,14 +55,14 @@ class TestAuth:
     def test_login_invalid_password(self, client, test_user):
         response = client.post(
             "/api/v1/auth/login",
-            data={"username": "testuser", "password": "wrongpassword"},
+            json={"username": "testuser", "password": "wrongpassword"},
         )
         assert response.status_code == 401
 
     def test_login_invalid_username(self, client):
         response = client.post(
             "/api/v1/auth/login",
-            data={"username": "nonexistent", "password": "password123"},
+            json={"username": "nonexistent", "password": "password123"},
         )
         assert response.status_code == 401
 

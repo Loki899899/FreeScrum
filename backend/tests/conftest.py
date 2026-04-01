@@ -69,7 +69,7 @@ def test_user(db):
 def auth_headers(client, test_user):
     response = client.post(
         "/api/v1/auth/login",
-        data={"username": "testuser", "password": "testpass123"},
+        json={"username": "testuser", "password": "testpass123"},
     )
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
