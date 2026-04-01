@@ -1,0 +1,302 @@
+"use client";
+
+import { use, useState } from "react";
+import Link from "next/link";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Plus,
+  ArrowLeft,
+  Calendar,
+  Target,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  LayoutGrid,
+  List,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { projectApi, sprintApi } from "@/lib/project-api";
+import type { Sprint, SprintStatus } from "@/types/project";
+import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
+
+const statusColors: Record<SprintStatus, string> = {
+  planning: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
+  active: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300",
+  completed: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300",
+  cancelled: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300",
+};
+
+function StyledLink({
+  href,
+  variant = "default",
+  size = "default",
+  className,
+  children,
+}: {
+  href: string;
+  variant?: "default" | "outline" | "secondary" | "ghost" | "destructive" | "link";
+  size?: "default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg";
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(buttonVariants({ variant, size }), className)}
+    >
+      {children}
+    </Link>
+  );
+}
+
+export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const projectId = parseInt(id);
+  const [isCreateSprintOpen, setIsCreateSprintOpen] = useState(false);
+  const [newSprint, setNewSprint] = useState({ name: "", goal: "" });
+  const queryClient = useQueryClient();
+
+  const { data: project, isLoading: projectLoading } = useQuery({
+    queryKey: ["project", projectId],
+    queryFn: () => projectApi.get(projectId),
+    enabled: !isNaN(projectId),
+  });
+
+  const { data: sprints = [], isLoading: sprintsLoading } = useQuery({
+    queryKey: ["sprints", projectId],
+    queryFn: () => sprintApi.list(projectId),
+    enabled: !isNaN(projectId),
+  });
+
+  const createSprintMutation = useMutation({
+    mutationFn: (data: { name: string; goal?: string }) => sprintApi.create(projectId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sprints", projectId] });
+      setIsCreateSprintOpen(false);
+      setNewSprint({ name: "", goal: "" });
+    },
+  });
+
+  const handleCreateSprint = () => {
+    createSprintMutation.mutate({
+      name: newSprint.name,
+      goal: newSprint.goal || undefined,
+    });
+  };
+
+  if (isNaN(projectId)) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64">
+        <p className="text-destructive">Invalid project ID</p>
+      </div>
+    );
+  }
+
+  if (projectLoading || sprintsLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="flex flex-col items-center justify-center h-64">
+        <p className="text-destructive">Project not found</p>
+        <StyledLink href="/dashboard/projects" variant="link" className="mt-2">
+          Back to Projects
+        </StyledLink>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <StyledLink href="/dashboard/projects" variant="ghost" size="icon">
+          <ArrowLeft className="h-4 w-4" />
+        </StyledLink>
+        <div className="flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">{project.name}</h1>
+            <Badge variant="secondary" className="font-mono">
+              {project.key}
+            </Badge>
+          </div>
+          {project.description && (
+            <p className="text-muted-foreground mt-1">{project.description}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm">
+            <LayoutGrid className="mr-2 h-4 w-4" />
+            Board
+          </Button>
+          <StyledLink href={`/dashboard/projects/${projectId}/backlog`} variant="outline" size="sm">
+            <List className="mr-2 h-4 w-4" />
+            Backlog
+          </StyledLink>
+        </div>
+
+        <Dialog open={isCreateSprintOpen} onOpenChange={setIsCreateSprintOpen}>
+          <DialogTrigger>
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              Create Sprint
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create Sprint</DialogTitle>
+              <DialogDescription>
+                Create a new sprint to organize your tasks.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="sprint-name">Sprint Name</Label>
+                <Input
+                  id="sprint-name"
+                  placeholder="Sprint 1"
+                  value={newSprint.name}
+                  onChange={(e) => setNewSprint({ ...newSprint, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="sprint-goal">Sprint Goal</Label>
+                <Textarea
+                  id="sprint-goal"
+                  placeholder="What do you want to achieve in this sprint?"
+                  value={newSprint.goal}
+                  onChange={(e) => setNewSprint({ ...newSprint, goal: e.target.value })}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsCreateSprintOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleCreateSprint}
+                disabled={!newSprint.name || createSprintMutation.isPending}
+              >
+                Create Sprint
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold">Sprints</h2>
+        {sprints.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <Target className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-1">No sprints yet</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Create your first sprint to start organizing tasks
+              </p>
+              <Button onClick={() => setIsCreateSprintOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Sprint
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {sprints.map((sprint: Sprint) => (
+              <Card key={sprint.id} className="group">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div className="space-y-1">
+                      <CardTitle className="text-base">
+                        <Link
+                          href={`/dashboard/projects/${projectId}/sprints/${sprint.id}`}
+                          className="hover:underline"
+                        >
+                          {sprint.name}
+                        </Link>
+                      </CardTitle>
+                      <Badge
+                        variant="secondary"
+                        className={statusColors[sprint.status]}
+                      >
+                        {sprint.status}
+                      </Badge>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive">
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {sprint.goal && (
+                    <p className="text-sm text-muted-foreground mb-4">
+                      {sprint.goal}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Calendar className="h-4 w-4" />
+                      {sprint.start_date && sprint.end_date ? (
+                        <span>
+                          {new Date(sprint.start_date).toLocaleDateString()} -{" "}
+                          {new Date(sprint.end_date).toLocaleDateString()}
+                        </span>
+                      ) : (
+                        <span>No dates set</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center gap-2">
+                    <StyledLink href={`/dashboard/projects/${projectId}/sprints/${sprint.id}`} variant="outline" size="sm">
+                      Open Board
+                    </StyledLink>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

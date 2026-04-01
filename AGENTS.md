@@ -86,3 +86,31 @@ freescrum/
 - Test backend imports with `python -c "from app.main import app"`
 - Use environment variables from `.env` files (see README.md)
 - Ensure CORS_ORIGINS in backend config includes frontend URL
+
+## shadcn/ui v4 Notes (base-ui)
+
+shadcn/ui v4 uses @base-ui-components instead of Radix primitives. Key differences:
+
+1. **No `asChild` prop** - Use direct primitives or create wrapper components
+2. **No `forceMount` prop** - Remove from Dialog/DropdownMenu components
+3. **No `delayDuration` on Tooltip** - Remove from Tooltip component
+4. **Select onValueChange** - Value can be null, use `value as Type` casting
+5. **StyledLink pattern** - Use `buttonVariants` with `cn()` for styled links
+
+Example StyledLink component:
+```tsx
+function StyledLink({ href, variant, size, className, children }) {
+  return (
+    <Link href={href} className={cn(buttonVariants({ variant, size }), className)}>
+      {children}
+    </Link>
+  );
+}
+```
+
+## Next Steps
+
+1. Connect frontend to backend (set up database, test API integration)
+2. Add sprint date picker (start/end dates)
+3. Add task detail view/modal
+4. Implement drag-and-drop for Kanban board
