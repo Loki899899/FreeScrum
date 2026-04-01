@@ -106,11 +106,11 @@ export default function ProjectsPage() {
         </div>
 
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogTrigger>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              New Project
-            </Button>
+          <DialogTrigger
+            render={<Button />}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            New Project
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
