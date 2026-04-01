@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { Sidebar } from "@/components/layout/sidebar";
@@ -16,18 +16,26 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const { isAuthenticated, isLoading, checkAuth } = useAuthStore();
+  const [hasToken, setHasToken] = useState(false);
 
   useEffect(() => {
-    checkAuth();
+    const token = localStorage.getItem("access_token");
+    setHasToken(!!token);
+    if (token) {
+      checkAuth();
+    }
   }, [checkAuth]);
 
+  const isAuthChecking = isLoading && hasToken;
+  const shouldRedirect = !isLoading && !isAuthenticated && hasToken;
+
   useEffect(() => {
-    if (!isLoading && !isAuthenticated && !publicPaths.includes(pathname)) {
+    if (shouldRedirect) {
       router.push("/login");
     }
-  }, [isLoading, isAuthenticated, pathname, router]);
+  }, [shouldRedirect, router]);
 
-  if (isLoading) {
+  if (isAuthChecking) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
@@ -35,7 +43,7 @@ export default function DashboardLayout({
     );
   }
 
-  if (!isAuthenticated) {
+  if (!hasToken || !isAuthenticated) {
     return null;
   }
 
