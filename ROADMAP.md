@@ -15,6 +15,7 @@
 | Tasks (Backlog) | ✅ | Create, view |
 | Tasks (Sprint Board) | ✅ | View by status columns |
 | Task Status Update | ✅ | API endpoint exists |
+| Drag & Drop | ✅ | Move tasks between columns |
 
 ---
 
@@ -43,9 +44,9 @@
 - [ ] Auto-set sprint status to "completed"
 
 ### 1.5 Drag & Drop on Kanban (High Priority)
-- [ ] Install drag-and-drop library (@dnd-kit)
-- [ ] Implement drag between columns
-- [ ] Update task status on drop
+- [x] Install drag-and-drop library (@dnd-kit)
+- [x] Implement drag between columns
+- [x] Update task status on drop
 - [ ] Reorder within columns
 
 ---
