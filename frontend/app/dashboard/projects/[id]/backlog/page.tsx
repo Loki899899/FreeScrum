@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/table";
 import { projectApi, taskApi } from "@/lib/project-api";
 import type { Task, TaskType, TaskPriority, Sprint } from "@/types/project";
+import { TaskDetailModal } from "@/components/task-detail-modal";
 
 const taskTypeIcons: Record<TaskType, React.ReactNode> = {
   task: <Circle className="h-4 w-4" />,
@@ -70,6 +71,7 @@ export default function BacklogPage({ params }: { params: Promise<{ id: string }
     priority: "medium" as TaskPriority,
     story_points: "",
   });
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const queryClient = useQueryClient();
 
   const { data: project } = useQuery({
@@ -270,7 +272,11 @@ export default function BacklogPage({ params }: { params: Promise<{ id: string }
               </TableHeader>
               <TableBody>
                 {backlogTasks.map((task: Task) => (
-                  <TableRow key={task.id}>
+                  <TableRow
+                    key={task.id}
+                    className="cursor-pointer"
+                    onClick={() => setSelectedTask(task)}
+                  >
                     <TableCell>
                       <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
                     </TableCell>
@@ -315,6 +321,15 @@ export default function BacklogPage({ params }: { params: Promise<{ id: string }
           )}
         </CardContent>
       </Card>
+
+      {selectedTask && (
+        <TaskDetailModal
+          task={selectedTask}
+          projectId={projectId}
+          open={!!selectedTask}
+          onOpenChange={(open) => !open && setSelectedTask(null)}
+        />
+      )}
     </div>
   );
 }

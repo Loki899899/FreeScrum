@@ -36,6 +36,7 @@ import {
 import { projectApi, sprintApi, taskApi } from "@/lib/project-api";
 import type { Task, TaskStatus, TaskType, TaskPriority } from "@/types/project";
 import { useState } from "react";
+import { TaskDetailModal } from "@/components/task-detail-modal";
 
 const columns: { id: TaskStatus; title: string }[] = [
   { id: "todo", title: "To Do" },
@@ -58,9 +59,20 @@ const priorityColors: Record<TaskPriority, string> = {
   critical: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
 };
 
-function TaskCard({ task, projectId }: { task: Task; projectId: number }) {
+function TaskCard({
+  task,
+  projectId,
+  onClick,
+}: {
+  task: Task;
+  projectId: number;
+  onClick: () => void;
+}) {
   return (
-    <Card className="cursor-pointer hover:shadow-md transition-shadow">
+    <Card
+      className="cursor-pointer hover:shadow-md transition-shadow"
+      onClick={onClick}
+    >
       <CardContent className="p-3 space-y-2">
         <div className="flex items-start gap-2">
           <span className="text-muted-foreground mt-0.5">
@@ -104,6 +116,7 @@ export default function SprintBoardPage({
     priority: "medium" as TaskPriority,
     story_points: "",
   });
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const queryClient = useQueryClient();
 
   const { data: project } = useQuery({
@@ -294,7 +307,12 @@ export default function SprintBoardPage({
               </div>
               <div className="flex-1 p-2 space-y-2 overflow-y-auto">
                 {tasksByStatus[column.id]?.map((task: Task) => (
-                  <TaskCard key={task.id} task={task} projectId={projectId} />
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    projectId={projectId}
+                    onClick={() => setSelectedTask(task)}
+                  />
                 ))}
                 {tasksByStatus[column.id]?.length === 0 && (
                   <p className="text-sm text-muted-foreground text-center py-4">
@@ -305,6 +323,15 @@ export default function SprintBoardPage({
             </div>
           ))}
         </div>
+      )}
+
+      {selectedTask && (
+        <TaskDetailModal
+          task={selectedTask}
+          projectId={projectId}
+          open={!!selectedTask}
+          onOpenChange={(open) => !open && setSelectedTask(null)}
+        />
       )}
     </div>
   );
