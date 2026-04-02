@@ -53,9 +53,10 @@ npm run test:coverage  # Run tests with coverage
 ### Backend
 ```bash
 cd backend
-uvicorn app.main:app --reload  # API server (localhost:8000)
-alembic upgrade head           # Run migrations
-alembic revision --autogenerate # Create migration
+python -m uvicorn app.main:app --reload  # API server (localhost:8000)
+python -m alembic upgrade head           # Run migrations
+python -m alembic revision --autogenerate # Create migration
+python -m pytest tests/ -v              # Run tests
 ```
 
 ## Project Structure
@@ -114,3 +115,20 @@ function StyledLink({ href, variant, size, className, children }) {
 2. Add sprint date picker (start/end dates)
 3. Add task detail view/modal
 4. Implement drag-and-drop for Kanban board
+
+## Documentation
+
+When adding new features, ALWAYS update the documentation in `docs/` folder:
+
+1. **Feature docs** (`docs/features/`) - Document user-facing features
+2. **API docs** (`docs/api/`) - Document API endpoints
+3. **Architecture docs** (`docs/architecture/`) - Document system design
+
+See `docs/README.md` for the documentation structure.
+
+### Documentation Checklist for New Features
+
+- [ ] Add feature documentation in `docs/features/{feature}.md`
+- [ ] Add API documentation in `docs/api/{endpoint}.md`
+- [ ] Update `docs/README.md` with new feature link
+- [ ] Update `ROADMAP.md` to mark feature as complete
