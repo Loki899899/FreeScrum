@@ -53,8 +53,6 @@ Open source scrum and task management tool for agile teams.
 
 - Node.js 20+
 - Python 3.11+
-- PostgreSQL 14+
-- Redis 7+
 
 ### Installation
 
@@ -76,11 +74,11 @@ Open source scrum and task management tool for agile teams.
    # Install dependencies
    pip install -r requirements.txt
    
-   # Run database migrations
-   alembic upgrade head
+   # Run database migrations (creates SQLite database)
+   python -m alembic upgrade head
    
    # Start the backend server
-   uvicorn main:app --reload
+   python -m uvicorn app.main:app --reload
    ```
 
 3. **Frontend Setup**
@@ -102,10 +100,10 @@ Open source scrum and task management tool for agile teams.
 
 #### Backend (.env)
 ```env
-DATABASE_URL=postgresql://user:password@localhost:5432/freescrum
-REDIS_URL=redis://localhost:6379
+DATABASE_URL=sqlite:///./freescrum.db
 SECRET_KEY=your-secret-key
 ACCESS_TOKEN_EXPIRE_MINUTES=30
+CORS_ORIGINS=["http://localhost:3000"]
 ```
 
 #### Frontend (.env.local)
