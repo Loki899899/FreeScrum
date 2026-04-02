@@ -43,6 +43,9 @@ import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Users } from "lucide-react";
+import { EditProjectModal } from "@/components/edit-project-modal";
+import { EditSprintModal } from "@/components/edit-sprint-modal";
+import { DeleteSprintModal } from "@/components/delete-sprint-modal";
 
 const statusColors: Record<SprintStatus, string> = {
   planning: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
@@ -79,6 +82,8 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const projectId = parseInt(id);
   const [isCreateSprintOpen, setIsCreateSprintOpen] = useState(false);
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
+  const [editingSprint, setEditingSprint] = useState<Sprint | null>(null);
+  const [deletingSprint, setDeletingSprint] = useState<Sprint | null>(null);
   const [newSprint, setNewSprint] = useState({
     name: "",
     goal: "",
@@ -186,6 +191,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <p className="text-muted-foreground mt-1">{project.description}</p>
           )}
         </div>
+        <EditProjectModal project={project} />
         <Dialog open={isAddMemberOpen} onOpenChange={setIsAddMemberOpen}>
           <DialogTrigger render={<Button variant="outline" size="sm" />}>
             <Users className="mr-2 h-4 w-4" />
@@ -361,16 +367,16 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                         {sprint.status}
                       </Badge>
                     </div>
-                    <DropdownMenu>
+                      <DropdownMenu>
                       <DropdownMenuTrigger className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted">
                         <MoreHorizontal className="h-4 w-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>
+                        <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setEditingSprint(sprint); }}>
                           <Pencil className="mr-2 h-4 w-4" />
                           Edit
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">
+                        <DropdownMenuItem className="text-destructive" onSelect={(e) => { e.preventDefault(); setDeletingSprint(sprint); }}>
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete
                         </DropdownMenuItem>
@@ -438,6 +444,22 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </Card>
             ))}
           </div>
+        )}
+
+        {editingSprint && (
+          <EditSprintModal
+            sprint={editingSprint}
+            projectId={projectId}
+            onClose={() => setEditingSprint(null)}
+          />
+        )}
+
+        {deletingSprint && (
+          <DeleteSprintModal
+            sprint={deletingSprint}
+            projectId={projectId}
+            onClose={() => setDeletingSprint(null)}
+          />
         )}
       </div>
     </div>
