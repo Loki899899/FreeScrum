@@ -77,7 +77,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const projectId = parseInt(id);
   const [isCreateSprintOpen, setIsCreateSprintOpen] = useState(false);
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
-  const [newSprint, setNewSprint] = useState({ name: "", goal: "" });
+  const [newSprint, setNewSprint] = useState({
+    name: "",
+    goal: "",
+    start_date: "",
+    end_date: "",
+  });
   const [newMemberUsername, setNewMemberUsername] = useState("");
   const queryClient = useQueryClient();
 
@@ -100,11 +105,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   });
 
   const createSprintMutation = useMutation({
-    mutationFn: (data: { name: string; goal?: string }) => sprintApi.create(projectId, data),
+    mutationFn: (data: { name: string; goal?: string; start_date?: string; end_date?: string }) =>
+      sprintApi.create(projectId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sprints", projectId] });
       setIsCreateSprintOpen(false);
-      setNewSprint({ name: "", goal: "" });
+      setNewSprint({ name: "", goal: "", start_date: "", end_date: "" });
     },
   });
 
@@ -121,6 +127,8 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     createSprintMutation.mutate({
       name: newSprint.name,
       goal: newSprint.goal || undefined,
+      start_date: newSprint.start_date || undefined,
+      end_date: newSprint.end_date || undefined,
     });
   };
 
@@ -268,6 +276,26 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                   value={newSprint.goal}
                   onChange={(e) => setNewSprint({ ...newSprint, goal: e.target.value })}
                 />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="sprint-start">Start Date</Label>
+                  <Input
+                    id="sprint-start"
+                    type="date"
+                    value={newSprint.start_date}
+                    onChange={(e) => setNewSprint({ ...newSprint, start_date: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="sprint-end">End Date</Label>
+                  <Input
+                    id="sprint-end"
+                    type="date"
+                    value={newSprint.end_date}
+                    onChange={(e) => setNewSprint({ ...newSprint, end_date: e.target.value })}
+                  />
+                </div>
               </div>
             </div>
             <DialogFooter>

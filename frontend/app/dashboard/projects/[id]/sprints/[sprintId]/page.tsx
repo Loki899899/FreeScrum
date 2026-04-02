@@ -192,6 +192,13 @@ export default function SprintBoardPage({
               </span>
             )}
           </div>
+          {(sprint?.start_date || sprint?.end_date) && (
+            <p className="text-sm text-muted-foreground mt-1">
+              {sprint?.start_date && new Date(sprint.start_date).toLocaleDateString()}
+              {sprint?.start_date && sprint?.end_date && " - "}
+              {sprint?.end_date && new Date(sprint.end_date).toLocaleDateString()}
+            </p>
+          )}
         </div>
         <Dialog open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen}>
           <DialogTrigger render={<Button />}>
