@@ -164,11 +164,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
         </div>
 
         <Dialog open={isCreateSprintOpen} onOpenChange={setIsCreateSprintOpen}>
-          <DialogTrigger>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Sprint
-            </Button>
+          <DialogTrigger render={<Button />}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create Sprint
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>

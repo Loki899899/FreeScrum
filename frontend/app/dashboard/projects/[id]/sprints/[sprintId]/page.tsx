@@ -181,11 +181,9 @@ export default function SprintBoardPage({
           </div>
         </div>
         <Dialog open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen}>
-          <DialogTrigger>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Task
-            </Button>
+          <DialogTrigger render={<Button />}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Task
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
