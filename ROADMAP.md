@@ -54,8 +54,8 @@
 ## Phase 2: Project Management
 
 ### 2.1 Edit Project
-- [ ] Edit project name, key, description
-- [ ] Modal dialog for editing
+- [x] Edit project name, key, description
+- [x] Modal dialog for editing
 
 ### 2.2 Delete Project
 - [ ] Delete confirmation dialog
