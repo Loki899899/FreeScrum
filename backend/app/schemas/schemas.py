@@ -32,6 +32,12 @@ class ProjectCreate(ProjectBase):
     pass
 
 
+class ProjectUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    key: str | None = None
+
+
 class ProjectResponse(ProjectBase):
     id: int
     owner_id: int

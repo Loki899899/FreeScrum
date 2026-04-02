@@ -6,7 +6,7 @@ from pydantic import BaseModel
 
 from app.db.database import get_db
 from app.models.models import Project, ProjectMember, User
-from app.schemas.schemas import ProjectCreate, ProjectResponse, ProjectMemberResponse
+from app.schemas.schemas import ProjectCreate, ProjectUpdate, ProjectResponse, ProjectMemberResponse
 from app.api.v1.endpoints.auth import get_current_user
 
 
@@ -76,6 +76,44 @@ def get_project(
         raise HTTPException(status_code=404, detail="Project not found")
     
     project = db.query(Project).filter(Project.id == project_id).first()
+    return project
+
+
+@router.put("/{project_id}", response_model=ProjectResponse)
+def update_project(
+    project_id: int,
+    project_update: ProjectUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    member = db.query(ProjectMember).filter(
+        ProjectMember.project_id == project_id,
+        ProjectMember.user_id == current_user.id
+    ).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    if member.role not in ["owner", "admin"]:
+        raise HTTPException(status_code=403, detail="Not authorized to update project")
+    
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    update_data = project_update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(project, field, value)
+    
+    try:
+        db.commit()
+        db.refresh(project)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Project key already exists"
+        )
+    
     return project
 
 
