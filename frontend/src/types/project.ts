@@ -55,6 +55,12 @@ export interface CreateProjectData {
   key: string;
 }
 
+export interface UpdateProjectData {
+  name?: string;
+  description?: string | null;
+  key?: string;
+}
+
 export interface CreateSprintData {
   name: string;
   goal?: string;

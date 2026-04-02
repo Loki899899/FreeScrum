@@ -4,6 +4,7 @@ import {
   Sprint,
   Task,
   CreateProjectData,
+  UpdateProjectData,
   CreateSprintData,
   CreateTaskData,
   UpdateTaskData,
@@ -17,6 +18,9 @@ export const projectApi = {
 
   create: (data: CreateProjectData) =>
     api.post<Project>("/api/v1/projects", data),
+
+  update: (id: number, data: UpdateProjectData) =>
+    api.put<Project>(`/api/v1/projects/${id}`, data),
 
   delete: (id: number) =>
     api.delete(`/api/v1/projects/${id}`),
