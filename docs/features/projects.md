@@ -6,6 +6,7 @@ Projects are the top-level organizational unit in FreeScrum. All sprints and tas
 
 - Create new projects with name, key, and description
 - View all projects you're a member of
+- Edit project name, key, and description
 - Project key used as prefix for task IDs (e.g., "PROJ-1")
 - Automatic membership assignment to project creator
 
@@ -37,6 +38,18 @@ Project
 1. Navigate to `/dashboard/projects`
 2. See all projects you're a member of
 3. Click on a project card to view details
+
+### Edit Project
+
+1. Navigate to the project detail page
+2. Click "Edit Project" button
+3. Modify the project details:
+   - **Name**: Change the display name
+   - **Key**: Change the project key (affects task IDs)
+   - **Description**: Update or add description
+4. Click "Save Changes"
+
+Note: Only project owners and admins can edit projects.
 
 ### Project Key
 

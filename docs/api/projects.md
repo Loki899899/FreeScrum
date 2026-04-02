@@ -154,6 +154,58 @@ Authorization: Bearer <token>
 
 ---
 
+## Update Project
+
+Update project details (owner or admin only).
+
+### Request
+
+```
+PUT /api/v1/projects/{project_id}
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+### Body
+
+```json
+{
+  "name": "Updated Project Name",
+  "key": "UPN",
+  "description": "Updated description"
+}
+```
+
+| Field | Type | Required | Description |
+|-------|------|---------|-------------|
+| name | string | No | New project name |
+| key | string | No | New unique key (2-10 chars) |
+| description | string | No | New description |
+
+### Response
+
+```json
+{
+  "id": 1,
+  "name": "Updated Project Name",
+  "key": "UPN",
+  "description": "Updated description",
+  "owner_id": 1,
+  "created_at": "2024-01-01T00:00:00"
+}
+```
+
+### Status Codes
+
+| Code | Description |
+|------|-------------|
+| 200 | Project updated |
+| 400 | Key already exists |
+| 403 | Not authorized |
+| 404 | Project not found |
+
+---
+
 ## List Members
 
 Get all members of a project.
