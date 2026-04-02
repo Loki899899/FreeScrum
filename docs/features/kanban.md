@@ -15,6 +15,7 @@ The Kanban board provides a visual overview of tasks organized by status. It hel
 
 - Visual task cards organized by status
 - Task count per column
+- **Drag and drop** tasks between columns
 - Click task to view/edit details
 - Quick status change via task modal
 
@@ -40,6 +41,13 @@ Each card displays:
 
 ### Changing Task Status
 
+**Option 1: Drag and Drop**
+1. Grab a task card by clicking and holding
+2. Drag it to a new column
+3. Release to drop
+4. Task status updates automatically
+
+**Option 2: Task Modal**
 1. Click on any task card
 2. Task detail modal opens
 3. Change the "Status" dropdown
@@ -56,7 +64,7 @@ To Do → In Progress → Review → Done
 
 ## Future Enhancements
 
-- [ ] Drag and drop between columns
+- [x] Drag and drop between columns
 - [ ] Reorder tasks within columns
 - [ ] Quick status buttons on cards
 - [ ] WIP limits per column
