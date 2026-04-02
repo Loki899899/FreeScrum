@@ -39,6 +39,8 @@ import { projectApi, sprintApi } from "@/lib/project-api";
 import type { Sprint, SprintStatus } from "@/types/project";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Users } from "lucide-react";
 
 const statusColors: Record<SprintStatus, string> = {
   planning: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
@@ -74,7 +76,9 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const { id } = use(params);
   const projectId = parseInt(id);
   const [isCreateSprintOpen, setIsCreateSprintOpen] = useState(false);
+  const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [newSprint, setNewSprint] = useState({ name: "", goal: "" });
+  const [newMemberUsername, setNewMemberUsername] = useState("");
   const queryClient = useQueryClient();
 
   const { data: project, isLoading: projectLoading } = useQuery({
@@ -89,12 +93,27 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     enabled: !isNaN(projectId),
   });
 
+  const { data: members = [] } = useQuery({
+    queryKey: ["project-members", projectId],
+    queryFn: () => projectApi.getMembers(projectId),
+    enabled: !isNaN(projectId),
+  });
+
   const createSprintMutation = useMutation({
     mutationFn: (data: { name: string; goal?: string }) => sprintApi.create(projectId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sprints", projectId] });
       setIsCreateSprintOpen(false);
       setNewSprint({ name: "", goal: "" });
+    },
+  });
+
+  const addMemberMutation = useMutation({
+    mutationFn: (username: string) => projectApi.addMember(projectId, username),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["project-members", projectId] });
+      setIsAddMemberOpen(false);
+      setNewMemberUsername("");
     },
   });
 
@@ -149,6 +168,42 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <p className="text-muted-foreground mt-1">{project.description}</p>
           )}
         </div>
+        <Dialog open={isAddMemberOpen} onOpenChange={setIsAddMemberOpen}>
+          <DialogTrigger render={<Button variant="outline" size="sm" />}>
+            <Users className="mr-2 h-4 w-4" />
+            Add Member
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add Team Member</DialogTitle>
+              <DialogDescription>
+                Enter the username of the person you want to add to this project.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                  id="username"
+                  placeholder="Enter username"
+                  value={newMemberUsername}
+                  onChange={(e) => setNewMemberUsername(e.target.value)}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsAddMemberOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={() => addMemberMutation.mutate(newMemberUsername)}
+                disabled={!newMemberUsername || addMemberMutation.isPending}
+              >
+                {addMemberMutation.isPending ? "Adding..." : "Add Member"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="flex items-center justify-between">
@@ -161,6 +216,26 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             <List className="mr-2 h-4 w-4" />
             Backlog
           </StyledLink>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="flex -space-x-2">
+            {members.slice(0, 5).map((member) => (
+              <Avatar
+                key={member.id}
+                className="h-8 w-8 border-2 border-background"
+              >
+                <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                  {member.user.full_name?.[0] || member.user.username[0]}
+                </AvatarFallback>
+              </Avatar>
+            ))}
+            {members.length > 5 && (
+              <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-xs border-2 border-background">
+                +{members.length - 5}
+              </div>
+            )}
+          </div>
         </div>
 
         <Dialog open={isCreateSprintOpen} onOpenChange={setIsCreateSprintOpen}>

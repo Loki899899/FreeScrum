@@ -8,6 +8,7 @@ import {
   CreateTaskData,
   UpdateTaskData,
 } from "@/types/project";
+import type { User } from "@/types/auth";
 
 export const projectApi = {
   list: () => api.get<Project[]>("/api/v1/projects"),
@@ -19,6 +20,17 @@ export const projectApi = {
 
   delete: (id: number) =>
     api.delete(`/api/v1/projects/${id}`),
+
+  getMembers: (id: number) =>
+    api.get<{ id: number; project_id: number; user_id: number; role: string; user: User }[]>(
+      `/api/v1/projects/${id}/members`
+    ),
+
+  addMember: (id: number, username: string) =>
+    api.post<{ id: number; project_id: number; user_id: number; role: string; user: User }>(
+      `/api/v1/projects/${id}/members`,
+      { username }
+    ),
 };
 
 export const sprintApi = {

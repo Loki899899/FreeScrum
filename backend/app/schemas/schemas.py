@@ -41,6 +41,17 @@ class ProjectResponse(ProjectBase):
         from_attributes = True
 
 
+class ProjectMemberResponse(BaseModel):
+    id: int
+    project_id: int
+    user_id: int
+    role: str
+    user: UserResponse
+
+    class Config:
+        from_attributes = True
+
+
 class SprintBase(BaseModel):
     name: str
     goal: str | None = None

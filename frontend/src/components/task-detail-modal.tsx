@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Circle,
   Bug,
   FileText,
   Layers,
   Trash2,
-  X,
+  User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,7 +27,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { taskApi } from "@/lib/project-api";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { taskApi, projectApi } from "@/lib/project-api";
 import type { Task, TaskType, TaskStatus, TaskPriority, UpdateTaskData } from "@/types/project";
 
 const taskTypeIcons: Record<TaskType, React.ReactNode> = {
@@ -63,6 +64,11 @@ export function TaskDetailModal({
   const [editedTask, setEditedTask] = useState(task);
   const [isDeleting, setIsDeleting] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+
+  const { data: members = [] } = useQuery({
+    queryKey: ["project-members", projectId],
+    queryFn: () => projectApi.getMembers(projectId),
+  });
 
   const updateMutation = useMutation({
     mutationFn: (data: UpdateTaskData) =>
@@ -100,6 +106,8 @@ export function TaskDetailModal({
     if (editedTask.priority !== task.priority) updates.priority = editedTask.priority;
     if (editedTask.story_points !== task.story_points)
       updates.story_points = editedTask.story_points;
+    if (editedTask.assignee_id !== task.assignee_id)
+      updates.assignee_id = editedTask.assignee_id;
 
     if (Object.keys(updates).length > 0) {
       updateMutation.mutate(updates);
@@ -109,6 +117,8 @@ export function TaskDetailModal({
   const handleDelete = () => {
     deleteMutation.mutate();
   };
+
+  const assignedMember = members.find((m) => m.user_id === editedTask.assignee_id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -244,6 +254,48 @@ export function TaskDetailModal({
                   )
                 }
               />
+            </div>
+
+            <div className="space-y-2 col-span-2">
+              <Label>Assignee</Label>
+              <Select
+                value={editedTask.assignee_id?.toString() || "unassigned"}
+                onValueChange={(value) =>
+                  handleChange("assignee_id", !value || value === "unassigned" ? null : parseInt(value))
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Unassigned">
+                    {assignedMember ? (
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-5 w-5">
+                          <AvatarFallback className="text-xs">
+                            {assignedMember.user.full_name?.[0] || assignedMember.user.username[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span>{assignedMember.user.full_name || assignedMember.user.username}</span>
+                      </div>
+                    ) : (
+                      "Unassigned"
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="unassigned">Unassigned</SelectItem>
+                  {members.map((member) => (
+                    <SelectItem key={member.id} value={member.user_id.toString()}>
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-5 w-5">
+                          <AvatarFallback className="text-xs">
+                            {member.user.full_name?.[0] || member.user.username[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span>{member.user.full_name || member.user.username}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
