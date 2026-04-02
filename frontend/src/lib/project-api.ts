@@ -46,6 +46,9 @@ export const sprintApi = {
   update: (projectId: number, sprintId: number, data: CreateSprintData) =>
     api.put<Sprint>(`/api/v1/projects/${projectId}/sprints/${sprintId}`, data),
 
+  updateStatus: (projectId: number, sprintId: number, status: string) =>
+    api.put<Sprint>(`/api/v1/projects/${projectId}/sprints/${sprintId}/status`, { status }),
+
   delete: (projectId: number, sprintId: number) =>
     api.delete(`/api/v1/projects/${projectId}/sprints/${sprintId}`),
 };

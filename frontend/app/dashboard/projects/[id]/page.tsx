@@ -13,6 +13,8 @@ import {
   Trash2,
   LayoutGrid,
   List,
+  Play,
+  CheckCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,6 +113,14 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       queryClient.invalidateQueries({ queryKey: ["sprints", projectId] });
       setIsCreateSprintOpen(false);
       setNewSprint({ name: "", goal: "", start_date: "", end_date: "" });
+    },
+  });
+
+  const updateSprintStatusMutation = useMutation({
+    mutationFn: ({ sprintId, status }: { sprintId: number; status: string }) =>
+      sprintApi.updateStatus(projectId, sprintId, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sprints", projectId] });
     },
   });
 
@@ -391,6 +401,38 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                     <StyledLink href={`/dashboard/projects/${projectId}/sprints/${sprint.id}`} variant="outline" size="sm">
                       Open Board
                     </StyledLink>
+                    {sprint.status === "planning" && (
+                      <Button
+                        size="sm"
+                        variant="default"
+                        onClick={() =>
+                          updateSprintStatusMutation.mutate({
+                            sprintId: sprint.id,
+                            status: "active",
+                          })
+                        }
+                        disabled={updateSprintStatusMutation.isPending}
+                      >
+                        <Play className="mr-1 h-3 w-3" />
+                        Start
+                      </Button>
+                    )}
+                    {sprint.status === "active" && (
+                      <Button
+                        size="sm"
+                        variant="default"
+                        onClick={() =>
+                          updateSprintStatusMutation.mutate({
+                            sprintId: sprint.id,
+                            status: "completed",
+                          })
+                        }
+                        disabled={updateSprintStatusMutation.isPending}
+                      >
+                        <CheckCircle className="mr-1 h-3 w-3" />
+                        Complete
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
