@@ -13,7 +13,13 @@ export interface ProjectMember {
   project_id: number;
   user_id: number;
   role: string;
-  created_at: string;
+  created_at?: string;
+  user?: {
+    id: number;
+    username: string;
+    email: string;
+    full_name: string | null;
+  };
 }
 
 export interface Sprint {

@@ -35,6 +35,9 @@ export const projectApi = {
       `/api/v1/projects/${id}/members`,
       { username }
     ),
+
+  removeMember: (id: number, memberId: number) =>
+    api.delete(`/api/v1/projects/${id}/members/${memberId}`),
 };
 
 export const sprintApi = {

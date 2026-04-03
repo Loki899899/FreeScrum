@@ -15,6 +15,8 @@ import {
   List,
   Play,
   CheckCircle,
+  X,
+  UserMinus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,7 +40,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { projectApi, sprintApi } from "@/lib/project-api";
-import type { Sprint, SprintStatus } from "@/types/project";
+import type { Sprint, SprintStatus, ProjectMember } from "@/types/project";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -47,6 +49,7 @@ import { EditProjectModal } from "@/components/edit-project-modal";
 import { EditSprintModal } from "@/components/edit-sprint-modal";
 import { DeleteSprintModal } from "@/components/delete-sprint-modal";
 import { DeleteProjectModal, DeleteProjectButton } from "@/components/delete-project-modal";
+import { RemoveMemberModal } from "@/components/remove-member-modal";
 
 const statusColors: Record<SprintStatus, string> = {
   planning: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
@@ -86,6 +89,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const [editingSprint, setEditingSprint] = useState<Sprint | null>(null);
   const [deletingSprint, setDeletingSprint] = useState<Sprint | null>(null);
   const [isDeleteProjectOpen, setIsDeleteProjectOpen] = useState(false);
+  const [removingMember, setRemovingMember] = useState<ProjectMember | null>(null);
   const [newSprint, setNewSprint] = useState({
     name: "",
     goal: "",
@@ -137,6 +141,14 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       queryClient.invalidateQueries({ queryKey: ["project-members", projectId] });
       setIsAddMemberOpen(false);
       setNewMemberUsername("");
+    },
+  });
+
+  const removeMemberMutation = useMutation({
+    mutationFn: (memberId: number) => projectApi.removeMember(projectId, memberId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["project-members", projectId] });
+      setRemovingMember(null);
     },
   });
 
@@ -256,7 +268,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                 className="h-8 w-8 border-2 border-background"
               >
                 <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                  {member.user.full_name?.[0] || member.user.username[0]}
+                  {member.user?.full_name?.[0] || member.user?.username?.[0] || "?"}
                 </AvatarFallback>
               </Avatar>
             ))}
@@ -266,6 +278,50 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               </div>
             )}
           </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon-sm" className="text-muted-foreground">
+                  <Users className="h-4 w-4" />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end" className="w-64">
+              <div className="px-2 py-1.5 text-sm font-semibold">Team Members</div>
+              {members.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex items-center justify-between px-2 py-1.5 hover:bg-muted rounded-sm cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-6 w-6">
+                      <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                        {member.user?.full_name?.[0] || member.user?.username?.[0] || "?"}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col">
+                      <span className="text-sm">
+                        {member.user?.full_name || member.user?.username}
+                      </span>
+                      <span className="text-xs text-muted-foreground capitalize">
+                        {member.role}
+                      </span>
+                    </div>
+                  </div>
+                  {member.role !== "owner" && (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setRemovingMember(member)}
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      <UserMinus className="h-3 w-3" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <Dialog open={isCreateSprintOpen} onOpenChange={setIsCreateSprintOpen}>
@@ -472,6 +528,14 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           <DeleteProjectModal
             project={project}
             onClose={() => setIsDeleteProjectOpen(false)}
+          />
+        )}
+
+        {removingMember && (
+          <RemoveMemberModal
+            member={removingMember}
+            projectId={projectId}
+            onClose={() => setRemovingMember(null)}
           />
         )}
       </div>
