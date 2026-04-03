@@ -190,3 +190,35 @@ def delete_project(
     db.delete(project)
     db.commit()
     return None
+
+
+@router.delete("/{project_id}/members/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_project_member(
+    project_id: int,
+    member_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    member = db.query(ProjectMember).filter(
+        ProjectMember.project_id == project_id,
+        ProjectMember.user_id == current_user.id
+    ).first()
+    if not member:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    if member.role not in ["owner", "admin"]:
+        raise HTTPException(status_code=403, detail="Not authorized to remove members")
+    
+    member_to_remove = db.query(ProjectMember).filter(
+        ProjectMember.id == member_id,
+        ProjectMember.project_id == project_id
+    ).first()
+    if not member_to_remove:
+        raise HTTPException(status_code=404, detail="Member not found")
+    
+    if member_to_remove.role == "owner":
+        raise HTTPException(status_code=400, detail="Cannot remove project owner")
+    
+    db.delete(member_to_remove)
+    db.commit()
+    return None
