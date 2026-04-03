@@ -33,9 +33,9 @@ class Project(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     owner = relationship("User", foreign_keys=[owner_id])
-    members = relationship("ProjectMember", back_populates="project")
-    sprints = relationship("Sprint", back_populates="project")
-    tasks = relationship("Task", back_populates="project")
+    members = relationship("ProjectMember", back_populates="project", cascade="all, delete-orphan")
+    sprints = relationship("Sprint", back_populates="project", cascade="all, delete-orphan")
+    tasks = relationship("Task", back_populates="project", cascade="all, delete-orphan")
 
 
 class ProjectMember(Base):
@@ -65,7 +65,7 @@ class Sprint(Base):
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
     project = relationship("Project", back_populates="sprints")
-    tasks = relationship("Task", back_populates="sprint")
+    tasks = relationship("Task", back_populates="sprint", cascade="all, delete-orphan")
 
 
 class Task(Base):
