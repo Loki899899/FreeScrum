@@ -10,6 +10,7 @@ Projects are the top-level organizational unit in FreeScrum. All sprints and tas
 - Delete projects with confirmation
 - Project key used as prefix for task IDs (e.g., "PROJ-1")
 - Automatic membership assignment to project creator
+- Add and remove team members
 
 ## Project Structure
 
@@ -61,7 +62,15 @@ Note: Only project owners and admins can edit projects.
 
 Warning: This action cannot be undone. Only project owners can delete projects.
 
-### Project Key
+### Manage Team Members
+
+1. Navigate to the project detail page
+2. Click the "Users" icon button next to the members avatar stack
+3. View all team members with their roles (owner, admin, member)
+4. To remove a member, click the remove icon next to their name
+5. Confirm the removal in the dialog
+
+Note: You cannot remove the project owner. Only owners and admins can remove members.
 
 The project key is used to create task identifiers:
 - Example: Project with key "WEB" will have tasks like "WEB-1", "WEB-2"

@@ -295,3 +295,32 @@ Content-Type: application/json
 | 400 | User is already a member |
 | 403 | Not authorized to add members |
 | 404 | User or project not found |
+
+---
+
+## Remove Member
+
+Remove a user from the project (owner or admin only).
+
+### Request
+
+```
+DELETE /api/v1/projects/{project_id}/members/{member_id}
+Authorization: Bearer <token>
+```
+
+### Path Parameters
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| project_id | integer | Project ID |
+| member_id | integer | Membership record ID |
+
+### Status Codes
+
+| Code | Description |
+|------|-------------|
+| 204 | Member removed |
+| 400 | Cannot remove project owner |
+| 403 | Not authorized to remove members |
+| 404 | Project or member not found |

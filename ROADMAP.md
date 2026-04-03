@@ -16,6 +16,9 @@
 | Tasks (Sprint Board) | ✅ | View by status columns |
 | Task Status Update | ✅ | API endpoint exists |
 | Drag & Drop | ✅ | Move tasks between columns |
+| Edit Project | ✅ | Modal dialog |
+| Delete Project | ✅ | Confirmation + cascade delete |
+| Remove Project Member | ✅ | Confirmation dialog |
 
 ---
 
@@ -58,13 +61,13 @@
 - [x] Modal dialog for editing
 
 ### 2.2 Delete Project
-- [ ] Delete confirmation dialog
-- [ ] Cascade delete sprints and tasks
+- [x] Delete confirmation dialog
+- [x] Cascade delete sprints and tasks
 
 ### 2.3 Project Members
-- [ ] List project members
-- [ ] Add member by email/username
-- [ ] Remove member
+- [x] List project members
+- [x] Add member by email/username
+- [x] Remove member
 - [ ] Role management (owner, admin, member)
 
 ---
