@@ -135,7 +135,7 @@ Authorization: Bearer <token>
 
 ## Delete Project
 
-Delete a project (owner only).
+Delete a project (owner only). This will cascade delete all sprints and tasks.
 
 ### Request
 
@@ -148,7 +148,7 @@ Authorization: Bearer <token>
 
 | Code | Description |
 |------|-------------|
-| 204 | Project deleted |
+| 204 | Project deleted (with all sprints and tasks) |
 | 403 | Not authorized |
 | 404 | Project not found |
 

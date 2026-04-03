@@ -7,6 +7,7 @@ Projects are the top-level organizational unit in FreeScrum. All sprints and tas
 - Create new projects with name, key, and description
 - View all projects you're a member of
 - Edit project name, key, and description
+- Delete projects with confirmation
 - Project key used as prefix for task IDs (e.g., "PROJ-1")
 - Automatic membership assignment to project creator
 
@@ -50,6 +51,15 @@ Project
 4. Click "Save Changes"
 
 Note: Only project owners and admins can edit projects.
+
+### Delete Project
+
+1. Navigate to the project detail page
+2. Click "Delete Project" button
+3. Confirm the deletion in the dialog
+4. The project and all associated sprints and tasks will be permanently deleted
+
+Warning: This action cannot be undone. Only project owners can delete projects.
 
 ### Project Key
 
