@@ -46,6 +46,7 @@ import { Users } from "lucide-react";
 import { EditProjectModal } from "@/components/edit-project-modal";
 import { EditSprintModal } from "@/components/edit-sprint-modal";
 import { DeleteSprintModal } from "@/components/delete-sprint-modal";
+import { DeleteProjectModal, DeleteProjectButton } from "@/components/delete-project-modal";
 
 const statusColors: Record<SprintStatus, string> = {
   planning: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
@@ -84,6 +85,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [editingSprint, setEditingSprint] = useState<Sprint | null>(null);
   const [deletingSprint, setDeletingSprint] = useState<Sprint | null>(null);
+  const [isDeleteProjectOpen, setIsDeleteProjectOpen] = useState(false);
   const [newSprint, setNewSprint] = useState({
     name: "",
     goal: "",
@@ -192,6 +194,10 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           )}
         </div>
         <EditProjectModal project={project} />
+        <DeleteProjectButton
+          project={project}
+          onClick={() => setIsDeleteProjectOpen(true)}
+        />
         <Dialog open={isAddMemberOpen} onOpenChange={setIsAddMemberOpen}>
           <DialogTrigger render={<Button variant="outline" size="sm" />}>
             <Users className="mr-2 h-4 w-4" />
@@ -459,6 +465,13 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             sprint={deletingSprint}
             projectId={projectId}
             onClose={() => setDeletingSprint(null)}
+          />
+        )}
+
+        {isDeleteProjectOpen && project && (
+          <DeleteProjectModal
+            project={project}
+            onClose={() => setIsDeleteProjectOpen(false)}
           />
         )}
       </div>
