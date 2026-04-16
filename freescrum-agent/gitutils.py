@@ -4,7 +4,7 @@ Git utilities for branch management, commits, and PR creation.
 import subprocess
 import re
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional, Tuple, List, Dict
 
 from config import config
 
@@ -280,3 +280,53 @@ def merge_to_main(message: Optional[str] = None) -> bool:
     
     push_branch(main)
     return True
+
+
+def get_git_commits(limit: int = 500) -> List[Dict[str, str]]:
+    """
+    Get commit history with messages and hashes.
+    
+    Returns:
+        List of dicts with 'hash', 'message', 'author', 'date'
+    """
+    _, stdout, _ = run_git(
+        "log", "--format=%H|%s|%an|%ad",
+        f"--max-count={limit}",
+        "--date=iso"
+    )
+    
+    commits = []
+    if not stdout:
+        return commits
+    
+    for line in stdout.split("\n"):
+        if "|" in line:
+            parts = line.split("|", 3)  # Split only 3 times, message may contain |
+            if len(parts) >= 2:
+                commit = {
+                    "hash": parts[0].strip(),
+                    "message": parts[1].strip(),
+                    "author": parts[2].strip() if len(parts) > 2 else "",
+                    "date": parts[3].strip() if len(parts) > 3 else ""
+                }
+                commits.append(commit)
+    
+    return commits
+
+
+def get_merged_branch_names() -> List[str]:
+    """
+    Get list of branch names that have been merged into current branch.
+    
+    Returns:
+        List of branch names
+    """
+    _, stdout, _ = run_git(
+        "branch", "--merged", get_main_branch(),
+        "--format=%(refname:short)"
+    )
+    
+    if not stdout:
+        return []
+    
+    return [b.strip() for b in stdout.split("\n") if b.strip()]
