@@ -19,6 +19,7 @@ import subprocess
 import sys
 import time
 import signal
+import shutil
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
@@ -159,6 +160,13 @@ class Agent:
             logger.exception("Full traceback:")
             return False
 
+    def _get_npm_command(self) -> list:
+        """Get the npm command for this platform."""
+        # Use npm.cmd on Windows (sh.exe git bash)
+        if os.name == "nt" or shutil.which("npm.cmd"):
+            return ["npm.cmd", "run"]
+        return ["npm", "run"]
+
     def verify_build(self) -> bool:
         """Verify frontend builds successfully."""
         logger.info("Starting build verification")
@@ -176,12 +184,16 @@ class Agent:
             return False
         
         try:
+            npm_cmd = self._get_npm_command()
+            logger.debug(f"Using npm command: {npm_cmd}")
+            
             result = subprocess.run(
-                ["npm", "run", "build"],
+                npm_cmd + ["build"],
                 cwd=config.FRONTEND_PATH,
                 capture_output=True,
                 text=True,
                 timeout=180,
+                shell=True,  # Shell needed for npm.cmd on Windows
             )
             
             if result.returncode == 0:
@@ -211,12 +223,16 @@ class Agent:
         print("\nVerifying tests...")
         
         try:
+            npm_cmd = self._get_npm_command()
+            logger.debug(f"Using npm command: {npm_cmd}")
+            
             result = subprocess.run(
-                ["npm", "run", "test:run"],
+                npm_cmd + ["test:run"],
                 cwd=config.FRONTEND_PATH,
                 capture_output=True,
                 text=True,
                 timeout=180,
+                shell=True,
             )
             
             if result.returncode == 0:
@@ -304,12 +320,21 @@ class Agent:
 
             logger.info("Step 5/6: Committing changes")
             if has_uncommitted_changes():
-                msg = get_commit_message()
-                if msg:
-                    logger.info(f"Committing: {msg[:50]}...")
+                # Check if there are existing commits (opencode may have committed)
+                _, stdout, _ = run_git("rev-parse", "HEAD", check=False)
+                if stdout:
+                    # There are existing commits, check if uncommitted changes match last commit
+                    msg = get_commit_message()
+                    logger.info(f"Changes exist, last commit: {msg[:50] if msg else 'none'}...")
                     commit(msg)
                 else:
-                    logger.warning("No commit message found, skipping commit")
+                    # First commit
+                    msg = get_commit_message()
+                    if msg:
+                        logger.info(f"Creating first commit: {msg[:50]}...")
+                        commit(msg)
+                    else:
+                        logger.warning("No commit message found, skipping commit")
             else:
                 logger.info("No uncommitted changes to commit")
 
