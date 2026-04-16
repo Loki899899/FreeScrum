@@ -15,7 +15,7 @@ class Config:
 
     MODEL: str = "opencode/big-pickle"
 
-    OPENCODE_TIMEOUT: int = 300
+    OPENCODE_TIMEOUT: int = 600
 
     DELAY_BETWEEN_TASKS: int = 3
     DELAY_AFTER_RATE_LIMIT: int = 5

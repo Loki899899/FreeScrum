@@ -266,8 +266,22 @@ class Agent:
             success = self.run_opencode(prompt, timeout=config.OPENCODE_TIMEOUT)
             
             if not success:
-                logger.warning("opencode session did not complete successfully")
-                return False
+                logger.warning("opencode session did not return success")
+                
+                # Check if work was actually completed despite timeout
+                if has_uncommitted_changes():
+                    logger.info("opencode timed out but changes were made, checking if work is complete...")
+                    
+                    # Verify the work
+                    if self.verify_build():
+                        logger.info("Build passes despite timeout - work appears complete")
+                        success = True
+                    else:
+                        logger.error("Build failed - work incomplete")
+                        return False
+                else:
+                    logger.warning("No changes made - task truly failed")
+                    return False
 
             logger.info("Step 5/6: Committing changes")
             if has_uncommitted_changes():
@@ -526,12 +540,15 @@ Examples:
                         help="Retry a specific failed task")
     parser.add_argument("--model", "-m", type=str, default=config.MODEL,
                         help=f"Model to use (default: {config.MODEL})")
+    parser.add_argument("--timeout", type=int, default=config.OPENCODE_TIMEOUT,
+                        help=f"opencode timeout in seconds (default: {config.OPENCODE_TIMEOUT})")
     parser.add_argument("--verbose", "-v", action="store_true",
                         help="Enable verbose (debug) logging")
 
     args = parser.parse_args()
 
     config.MODEL = args.model
+    config.OPENCODE_TIMEOUT = args.timeout
     
     if args.verbose:
         logging.getLogger().setLevel(logging.DEBUG)
