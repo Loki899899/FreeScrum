@@ -31,6 +31,8 @@ from gitutils import (
     get_current_branch,
     create_branch,
     checkout_main,
+    checkout_branch,
+    get_branch_exists,
     commit,
     push_branch,
     create_pr,
@@ -54,12 +56,17 @@ logger = logging.getLogger(__name__)
 class Agent:
     """FreeScrum Autonomous Agent."""
 
-    def __init__(self):
+    def __init__(self, verbose: bool = False):
         self.state = StateManager()
         self.ratelimiter = RateLimiter()
         self.prompt_builder = PromptBuilder()
         self.shutdown_requested = False
         self.project_root = config.PROJECT_ROOT
+        self.verbose = verbose
+        
+        if verbose:
+            logger.setLevel(logging.DEBUG)
+            logger.debug("Verbose logging enabled")
 
     def setup_signal_handlers(self):
         """Setup graceful shutdown handlers."""
@@ -110,8 +117,15 @@ class Agent:
         Returns:
             True if successful, False otherwise
         """
+        logger.info("Initializing opencode session")
+        logger.info(f"Using model: {config.MODEL}")
+        logger.info(f"Working directory: {self.project_root}")
+        logger.info(f"Timeout: {timeout} seconds")
+        
         print(f"\n{'='*60}")
         print("Starting opencode session...")
+        print(f"Model: {config.MODEL}")
+        print(f"Timeout: {timeout} seconds")
         print(f"{'='*60}\n")
 
         try:
@@ -122,6 +136,8 @@ class Agent:
                 "--",
                 prompt
             ]
+            
+            logger.debug(f"Running command: {' '.join(cmd[:4])}...")
 
             result = subprocess.run(
                 cmd,
@@ -130,6 +146,7 @@ class Agent:
                 env={**os.environ, "OPENCODE_PROJECT": str(self.project_root)},
             )
 
+            logger.info(f"opencode exited with code: {result.returncode}")
             return result.returncode == 0
 
         except subprocess.TimeoutExpired:
@@ -137,10 +154,12 @@ class Agent:
             return False
         except Exception as e:
             logger.error(f"Error running opencode: {e}")
+            logger.exception("Full traceback:")
             return False
 
     def verify_build(self) -> bool:
         """Verify frontend builds successfully."""
+        logger.info("Starting build verification")
         print("\nVerifying build...")
         
         try:
@@ -153,15 +172,18 @@ class Agent:
             )
             
             if result.returncode == 0:
+                logger.info("Build verification: PASSED")
                 print("✓ Build successful")
                 return True
             else:
+                logger.error("Build verification: FAILED")
+                logger.error(f"Build stderr: {result.stderr[-500:] if result.stderr else 'N/A'}")
                 print("✗ Build failed")
                 print(result.stderr[-500:] if result.stderr else "")
                 return False
 
         except subprocess.TimeoutExpired:
-            logger.error("Build timed out")
+            logger.error("Build timed out after 120 seconds")
             return False
         except Exception as e:
             logger.error(f"Build verification error: {e}")
@@ -169,6 +191,7 @@ class Agent:
 
     def verify_tests(self) -> bool:
         """Verify frontend tests pass."""
+        logger.info("Starting test verification")
         print("\nVerifying tests...")
         
         try:
@@ -181,15 +204,18 @@ class Agent:
             )
             
             if result.returncode == 0:
+                logger.info("Test verification: PASSED")
                 print("✓ Tests passed")
                 return True
             else:
+                logger.error("Test verification: FAILED")
+                logger.error(f"Test stderr: {result.stderr[-500:] if result.stderr else 'N/A'}")
                 print("✗ Tests failed")
                 print(result.stderr[-500:] if result.stderr else "")
                 return False
 
         except subprocess.TimeoutExpired:
-            logger.error("Tests timed out")
+            logger.error("Tests timed out after 120 seconds")
             return False
         except Exception as e:
             logger.error(f"Test verification error: {e}")
@@ -205,36 +231,56 @@ class Agent:
         Returns:
             True if successful, False otherwise
         """
+        logger.info("="*60)
+        logger.info(f"STARTING TASK: {task_id}")
+        logger.info("="*60)
+        
         print(f"\n{'='*60}")
         print(f"EXECUTING TASK: {task_id}")
         print(f"{'='*60}")
 
         progress = self.state.start_task(task_id)
         branch_name = progress.branch
+        logger.info(f"Branch name: {branch_name}")
 
         try:
+            logger.info("Step 1/6: Checking out main branch")
+            logger.debug("Calling checkout_main()")
             checkout_main()
             
-            if gitutils.get_branch_exists(branch_name):
+            logger.info("Step 2/6: Setting up branch")
+            if get_branch_exists(branch_name):
+                logger.info(f"Branch {branch_name} exists, checking out")
                 print(f"Branch {branch_name} exists, using it")
-                gitutils.checkout_branch(branch_name)
+                checkout_branch(branch_name)
             else:
+                logger.info(f"Creating new branch: {branch_name}")
                 create_branch(branch_name)
 
+            logger.info("Step 3/6: Building opencode prompt")
             prompt = self.prompt_builder.build_task_prompt(task_id)
+            logger.debug(f"Prompt length: {len(prompt)} characters")
 
+            logger.info("Step 4/6: Running opencode")
+            logger.info("This may take several minutes...")
             success = self.run_opencode(prompt, timeout=config.OPENCODE_TIMEOUT)
-
+            
             if not success:
                 logger.warning("opencode session did not complete successfully")
                 return False
 
+            logger.info("Step 5/6: Committing changes")
             if has_uncommitted_changes():
                 msg = get_commit_message()
                 if msg:
+                    logger.info(f"Committing: {msg[:50]}...")
                     commit(msg)
+                    logger.info(f"Pushing branch: {branch_name}")
                     push_branch(branch_name)
+            else:
+                logger.info("No uncommitted changes to commit")
 
+            logger.info("Step 6/6: Verifying build and tests")
             if not self.verify_build():
                 logger.error("Build verification failed")
                 return False
@@ -245,6 +291,7 @@ class Agent:
 
             pr_url = None
             if config.AUTO_CREATE_PR:
+                logger.info("Creating pull request")
                 pr_url = create_pr(
                     title=f"feat: {task_id.replace('-', ' ').title()}",
                     body=f"Implementation of: {task_id}\n\nCreated by FreeScrum Agent.",
@@ -252,6 +299,12 @@ class Agent:
                 )
 
             self.state.complete_task(task_id, pr_url)
+            
+            logger.info("="*60)
+            logger.info(f"TASK COMPLETE: {task_id}")
+            if pr_url:
+                logger.info(f"PR URL: {pr_url}")
+            logger.info("="*60)
             
             print(f"\n{'='*60}")
             print(f"✓ TASK COMPLETE: {task_id}")
@@ -267,16 +320,20 @@ class Agent:
             return False
         except Exception as e:
             logger.error(f"Task execution error: {e}")
+            logger.exception("Full traceback:")
             self.state.fail_task(task_id, str(e))
             return False
 
     def run_single(self) -> bool:
         """Run a single task from the queue."""
+        logger.info("Starting single task execution")
+        
         if not self.acquire_lock():
             return False
 
         try:
             task = self.state.get_next_task()
+            logger.info(f"Next task in queue: {task}")
             
             if not task:
                 print("No tasks in queue. Run --init to load from ROADMAP.")
@@ -289,6 +346,7 @@ class Agent:
 
     def run_continuous(self) -> None:
         """Run tasks continuously."""
+        logger.info("Starting continuous mode")
         print("Starting continuous mode...")
         print("Press Ctrl+C to stop\n")
 
@@ -390,6 +448,7 @@ Examples:
   python agent.py --task task-detail-modal  Run specific task
   python agent.py --status        Show current status
   python agent.py --reset         Reset agent state
+  python agent.py -v             Run with verbose logging
         """
     )
 
@@ -405,11 +464,18 @@ Examples:
                         help="Reset agent state")
     parser.add_argument("--model", "-m", type=str, default=config.MODEL,
                         help=f"Model to use (default: {config.MODEL})")
+    parser.add_argument("--verbose", "-v", action="store_true",
+                        help="Enable verbose (debug) logging")
 
     args = parser.parse_args()
 
     config.MODEL = args.model
-    agent = Agent()
+    
+    if args.verbose:
+        logging.getLogger().setLevel(logging.DEBUG)
+        logging.info("Verbose logging enabled")
+    
+    agent = Agent(verbose=args.verbose)
 
     if args.reset:
         agent.reset()
