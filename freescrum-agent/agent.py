@@ -167,54 +167,85 @@ class Agent:
             return ["npm.cmd", "run"]
         return ["npm", "run"]
 
+    def _run_npm_command(self, command: str, timeout: int = 60) -> tuple:
+        """
+        Run an npm command with proper handling.
+        
+        Returns:
+            (success: bool, message: str)
+        """
+        try:
+            npm_cmd = self._get_npm_command()
+            cmd = npm_cmd + [command]
+            logger.debug(f"Running: {' '.join(cmd)}")
+            
+            if os.name == "nt":
+                import ctypes
+                CREATE_NO_WINDOW = 0x08000000
+                process = subprocess.Popen(
+                    cmd,
+                    cwd=config.FRONTEND_PATH,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    creationflags=CREATE_NO_WINDOW,
+                )
+            else:
+                process = subprocess.Popen(
+                    cmd,
+                    cwd=config.FRONTEND_PATH,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+            
+            try:
+                stdout, stderr = process.communicate(timeout=timeout)
+                return process.returncode == 0, stdout, stderr
+            except subprocess.TimeoutExpired:
+                logger.warning(f"Command timed out after {timeout}s, killing process...")
+                process.kill()
+                try:
+                    process.communicate(timeout=5)
+                except subprocess.TimeoutExpired:
+                    logger.warning("Process did not terminate, forcing kill")
+                    if os.name == "nt":
+                        os.system(f"taskkill /F /PID {process.pid} >NUL 2>&1")
+                    else:
+                        process.kill()
+                return False, "", "Process timed out"
+                
+        except FileNotFoundError:
+            return False, "", "npm not found"
+        except Exception as e:
+            logger.error(f"Command error: {e}")
+            return False, "", str(e)
+
     def verify_build(self) -> bool:
         """Verify frontend builds successfully."""
         logger.info("Starting build verification")
         print("\nVerifying build...")
         
-        # Check if frontend directory exists
         if not config.FRONTEND_PATH.exists():
             logger.error(f"Frontend path does not exist: {config.FRONTEND_PATH}")
             return False
         
-        # Check if package.json exists
         package_json = config.FRONTEND_PATH / "package.json"
         if not package_json.exists():
             logger.error(f"package.json not found: {package_json}")
             return False
         
-        try:
-            npm_cmd = self._get_npm_command()
-            logger.debug(f"Using npm command: {npm_cmd}")
-            
-            result = subprocess.run(
-                npm_cmd + ["build"],
-                cwd=config.FRONTEND_PATH,
-                capture_output=True,
-                text=True,
-                timeout=180,
-                shell=True,  # Shell needed for npm.cmd on Windows
-            )
-            
-            if result.returncode == 0:
-                logger.info("Build verification: PASSED")
-                print("✓ Build successful")
-                return True
-            else:
-                logger.error("Build verification: FAILED")
-                logger.error(f"Build stderr: {result.stderr[-500:] if result.stderr else 'N/A'}")
-                print("✗ Build failed")
-                print(result.stderr[-500:] if result.stderr else "")
-                return False
-
-        except FileNotFoundError:
-            logger.error("npm not found - is Node.js installed?")
-            return False
-        except subprocess.TimeoutExpired:
-            logger.error("Build timed out after 180 seconds")
-            return False
-        except Exception as e:
-            logger.error(f"Build verification error: {e}")
+        success, stdout, stderr = self._run_npm_command("build", timeout=120)
+        
+        if success:
+            logger.info("Build verification: PASSED")
+            print("[PASS] Build successful")
+            return True
+        else:
+            logger.error("Build verification: FAILED")
+            logger.error(f"Build stderr: {stderr[-500:] if stderr else 'N/A'}")
+            print("[FAIL] Build failed")
+            print(stderr[-500:] if stderr else "")
             return False
 
     def verify_tests(self) -> bool:
@@ -222,38 +253,33 @@ class Agent:
         logger.info("Starting test verification")
         print("\nVerifying tests...")
         
-        try:
-            npm_cmd = self._get_npm_command()
-            logger.debug(f"Using npm command: {npm_cmd}")
-            
-            result = subprocess.run(
-                npm_cmd + ["test:run"],
-                cwd=config.FRONTEND_PATH,
-                capture_output=True,
-                text=True,
-                timeout=180,
-                shell=True,
-            )
-            
-            if result.returncode == 0:
-                logger.info("Test verification: PASSED")
-                print("✓ Tests passed")
-                return True
-            else:
-                logger.error("Test verification: FAILED")
-                logger.error(f"Test stderr: {result.stderr[-500:] if result.stderr else 'N/A'}")
-                print("✗ Tests failed")
-                print(result.stderr[-500:] if result.stderr else "")
-                return False
+        success, stdout, stderr = self._run_npm_command("test:run", timeout=60)
+        
+        if success:
+            logger.info("Test verification: PASSED")
+            print("[PASS] Tests passed")
+            return True
+        else:
+            logger.error("Test verification: FAILED")
+            logger.error(f"Test stderr: {stderr[-500:] if stderr else 'N/A'}")
+            print("[FAIL] Tests failed")
+            print(stderr[-500:] if stderr else "")
+            return False
 
-        except FileNotFoundError:
-            logger.error("npm not found - is Node.js installed?")
-            return False
-        except subprocess.TimeoutExpired:
-            logger.error("Tests timed out after 180 seconds")
-            return False
+    def verify_build_resilient(self) -> bool:
+        """Resilient build verification that catches exceptions."""
+        try:
+            return self.verify_build()
         except Exception as e:
-            logger.error(f"Test verification error: {e}")
+            logger.warning(f"Build verification threw exception: {e}")
+            return False
+
+    def verify_tests_resilient(self) -> bool:
+        """Resilient test verification that catches exceptions."""
+        try:
+            return self.verify_tests()
+        except Exception as e:
+            logger.warning(f"Test verification threw exception: {e}")
             return False
 
     def execute_task(self, task_id: str) -> bool:
