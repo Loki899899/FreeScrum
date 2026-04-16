@@ -393,6 +393,7 @@ class Agent:
         """Show current agent status."""
         summary = self.state.get_status_summary()
         rate_status = self.ratelimiter.get_status()
+        state = self.state.get_full_state()
 
         print("\n" + "="*60)
         print("FREESCRUM AGENT STATUS")
@@ -410,7 +411,6 @@ class Agent:
         print(f"  Calls (hour): {rate_status['calls_this_hour']}/{rate_status['limit_per_hour']}")
         print(f"  Minute resets: {rate_status['minute_resets_at']}")
 
-        state = self.state.get_full_state()
         if state.queue:
             print("\nPending Tasks:")
             for i, t in enumerate(state.queue[:5], 1):
@@ -418,7 +418,35 @@ class Agent:
             if len(state.queue) > 5:
                 print(f"  ... and {len(state.queue) - 5} more")
 
+        if state.failed:
+            print("\nFailed Tasks:")
+            for i, t in enumerate(state.failed[:10], 1):
+                print(f"  {i}. {t}")
+            if len(state.failed) > 10:
+                print(f"  ... and {len(state.failed) - 10} more")
+            print("\n  Use --retry to requeue failed tasks")
+
         print("\n" + "="*60)
+
+    def show_failed(self) -> None:
+        """Show all failed tasks with their error messages."""
+        state = self.state.get_full_state()
+
+        print("\n" + "="*60)
+        print("FAILED TASKS")
+        print("="*60)
+
+        if not state.failed:
+            print("\nNo failed tasks!")
+            return
+
+        for i, task_id in enumerate(state.failed, 1):
+            print(f"\n{i}. {task_id}")
+            print("   Use --retry to requeue this task")
+
+        print("\n" + "="*60)
+        print(f"Total: {len(state.failed)} failed task(s)")
+        print("="*60)
 
     def initialize(self) -> None:
         """Initialize task queue from ROADMAP."""
@@ -435,6 +463,31 @@ class Agent:
         self.ratelimiter.reset()
         print("Agent state reset.")
 
+    def retry_failed(self) -> int:
+        """Move all failed tasks back to the queue."""
+        state = self.state.get_full_state()
+        
+        if not state.failed:
+            print("No failed tasks to retry!")
+            return 0
+
+        count = 0
+        for task_id in list(state.failed):
+            if self.state.retry_task(task_id):
+                print(f"Requeued: {task_id}")
+                count += 1
+
+        print(f"\nRequeued {count} failed task(s)")
+        return count
+
+    def retry_task(self, task_id: str) -> bool:
+        """Retry a specific failed task."""
+        if self.state.retry_task(task_id):
+            print(f"Requeued: {task_id}")
+            return True
+        print(f"Task '{task_id}' is not in failed list")
+        return False
+
 
 def main():
     parser = argparse.ArgumentParser(
@@ -447,6 +500,9 @@ Examples:
   python agent.py --continuous    Run continuously
   python agent.py --task task-detail-modal  Run specific task
   python agent.py --status        Show current status
+  python agent.py --failed        Show failed tasks
+  python agent.py --retry        Retry all failed tasks
+  python agent.py --retry task-id Retry specific failed task
   python agent.py --reset         Reset agent state
   python agent.py -v             Run with verbose logging
         """
@@ -462,6 +518,12 @@ Examples:
                         help="Initialize queue from ROADMAP")
     parser.add_argument("--reset", "-r", action="store_true",
                         help="Reset agent state")
+    parser.add_argument("--failed", "-f", action="store_true",
+                        help="Show failed tasks")
+    parser.add_argument("--retry", action="store_true",
+                        help="Retry failed tasks")
+    parser.add_argument("--retry-task", type=str,
+                        help="Retry a specific failed task")
     parser.add_argument("--model", "-m", type=str, default=config.MODEL,
                         help=f"Model to use (default: {config.MODEL})")
     parser.add_argument("--verbose", "-v", action="store_true",
@@ -483,6 +545,18 @@ Examples:
 
     if args.status:
         agent.show_status()
+        return
+
+    if args.failed:
+        agent.show_failed()
+        return
+
+    if args.retry:
+        agent.retry_failed()
+        return
+
+    if args.retry_task:
+        agent.retry_task(args.retry_task)
         return
 
     if args.init:

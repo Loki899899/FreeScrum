@@ -89,7 +89,7 @@ def create_branch(branch_name: str, base_branch: Optional[str] = None) -> bool:
     if base_branch is None:
         base_branch = get_main_branch()
 
-    existing_branches, _, _ = run_git("branch", "--list")
+    _, existing_branches, _ = run_git("branch", "--list")
     if branch_name in existing_branches.split():
         print(f"Branch '{branch_name}' already exists, checking out...")
         checkout_branch(branch_name)
