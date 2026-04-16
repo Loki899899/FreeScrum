@@ -162,13 +162,24 @@ class Agent:
         logger.info("Starting build verification")
         print("\nVerifying build...")
         
+        # Check if frontend directory exists
+        if not config.FRONTEND_PATH.exists():
+            logger.error(f"Frontend path does not exist: {config.FRONTEND_PATH}")
+            return False
+        
+        # Check if package.json exists
+        package_json = config.FRONTEND_PATH / "package.json"
+        if not package_json.exists():
+            logger.error(f"package.json not found: {package_json}")
+            return False
+        
         try:
             result = subprocess.run(
                 ["npm", "run", "build"],
                 cwd=config.FRONTEND_PATH,
                 capture_output=True,
                 text=True,
-                timeout=120,
+                timeout=180,
             )
             
             if result.returncode == 0:
@@ -182,8 +193,11 @@ class Agent:
                 print(result.stderr[-500:] if result.stderr else "")
                 return False
 
+        except FileNotFoundError:
+            logger.error("npm not found - is Node.js installed?")
+            return False
         except subprocess.TimeoutExpired:
-            logger.error("Build timed out after 120 seconds")
+            logger.error("Build timed out after 180 seconds")
             return False
         except Exception as e:
             logger.error(f"Build verification error: {e}")
@@ -200,7 +214,7 @@ class Agent:
                 cwd=config.FRONTEND_PATH,
                 capture_output=True,
                 text=True,
-                timeout=120,
+                timeout=180,
             )
             
             if result.returncode == 0:
@@ -214,8 +228,11 @@ class Agent:
                 print(result.stderr[-500:] if result.stderr else "")
                 return False
 
+        except FileNotFoundError:
+            logger.error("npm not found - is Node.js installed?")
+            return False
         except subprocess.TimeoutExpired:
-            logger.error("Tests timed out after 120 seconds")
+            logger.error("Tests timed out after 180 seconds")
             return False
         except Exception as e:
             logger.error(f"Test verification error: {e}")
@@ -289,8 +306,13 @@ class Agent:
                 if msg:
                     logger.info(f"Committing: {msg[:50]}...")
                     commit(msg)
-                    logger.info(f"Pushing branch: {branch_name}")
-                    push_branch(branch_name)
+                    
+                    # Only push if remote is configured
+                    if get_remote_url():
+                        logger.info(f"Pushing branch: {branch_name}")
+                        push_branch(branch_name)
+                    else:
+                        logger.warning("No remote configured - skipping push")
             else:
                 logger.info("No uncommitted changes to commit")
 
