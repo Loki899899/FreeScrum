@@ -25,10 +25,10 @@
 ## Phase 1: Core Task Flow (MVP)
 
 ### 1.1 Task Detail Modal (High Priority)
-- [ ] Click task to open detail modal
-- [ ] View task details (title, description, type, priority, assignee, story points)
-- [ ] Edit task properties inline
-- [ ] Delete task option
+- [x] Click task to open detail modal
+- [x] View task details (title, description, type, priority, assignee, story points)
+- [x] Edit task properties inline
+- [x] Delete task option
 
 ### 1.2 Task Assignment (High Priority)
 - [ ] Backend: Add assignee_id to task responses
