@@ -31,7 +31,7 @@
 - [ ] Delete task option
 
 ### 1.2 Task Assignment (High Priority)
-- [ ] Backend: Add assignee_id to task responses
+- [x] Backend: Add assignee_id to task responses
 - [ ] Frontend: Select user dropdown in task detail
 - [ ] Show assignee avatar in task cards
 

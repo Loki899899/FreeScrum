@@ -153,3 +153,34 @@ class TestTasks:
             headers=auth_headers,
         )
         assert response.status_code == 204
+
+    def test_create_task_with_assignee(self, client, auth_headers, project):
+        response = client.post(
+            f"/api/v1/projects/{project['id']}/tasks/",
+            json={
+                "title": "Assigned Task",
+                "assignee_id": 1,
+            },
+            headers=auth_headers,
+        )
+        assert response.status_code == 201
+        data = response.json()
+        assert data["title"] == "Assigned Task"
+        assert data["assignee_id"] == 1
+
+    def test_update_task_assignee(self, client, auth_headers, project):
+        create_response = client.post(
+            f"/api/v1/projects/{project['id']}/tasks/",
+            json={"title": "Unassigned Task"},
+            headers=auth_headers,
+        )
+        task_id = create_response.json()["id"]
+        assert create_response.json()["assignee_id"] is None
+
+        response = client.put(
+            f"/api/v1/projects/{project['id']}/tasks/{task_id}",
+            json={"assignee_id": 1},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        assert response.json()["assignee_id"] == 1
