@@ -28,6 +28,7 @@ class Config:
     RATE_LIMIT_COOLDOWN: int = 30
 
     BRANCH_PREFIX: str = "agent/feat-"
+    AUTO_MERGE_TO_MAIN: bool = True
     AUTO_PUSH: bool = True
     AUTO_CREATE_PR: bool = True
 

@@ -38,6 +38,8 @@ from gitutils import (
     create_pr,
     has_uncommitted_changes,
     get_commit_message,
+    merge_branch_to_main,
+    get_remote_url,
 )
 from prompt_builder import PromptBuilder
 
@@ -306,13 +308,8 @@ class Agent:
                 if msg:
                     logger.info(f"Committing: {msg[:50]}...")
                     commit(msg)
-                    
-                    # Only push if remote is configured
-                    if get_remote_url():
-                        logger.info(f"Pushing branch: {branch_name}")
-                        push_branch(branch_name)
-                    else:
-                        logger.warning("No remote configured - skipping push")
+                else:
+                    logger.warning("No commit message found, skipping commit")
             else:
                 logger.info("No uncommitted changes to commit")
 
@@ -325,27 +322,43 @@ class Agent:
                 logger.error("Test verification failed")
                 return False
 
-            pr_url = None
-            if config.AUTO_CREATE_PR:
-                logger.info("Creating pull request")
-                pr_url = create_pr(
-                    title=f"feat: {task_id.replace('-', ' ').title()}",
-                    body=f"Implementation of: {task_id}\n\nCreated by FreeScrum Agent.",
-                    branch=branch_name,
-                )
+            # Step 7: Merge to main (if enabled)
+            if config.AUTO_MERGE_TO_MAIN:
+                logger.info("Step 7/7: Merging to main")
+                try:
+                    if merge_branch_to_main(branch_name, delete_after=True):
+                        logger.info("Successfully merged to main")
+                        
+                        # Push main if remote exists
+                        if get_remote_url():
+                            logger.info("Pushing main to remote")
+                            push_branch("main")
+                        else:
+                            logger.warning("No remote configured - skipping push")
+                    else:
+                        logger.error("Merge failed - keeping branch for review")
+                        # Don't fail the task - mark complete without merge
+                        self.state.complete_task(task_id, None)
+                        return True
+                except GitError as e:
+                    logger.error(f"Merge error: {e}")
+                    # Don't fail the task - mark complete without merge
+                    self.state.complete_task(task_id, None)
+                    return True
+            else:
+                # Just push the feature branch if remote exists
+                if get_remote_url():
+                    logger.info(f"Pushing branch: {branch_name}")
+                    push_branch(branch_name)
 
-            self.state.complete_task(task_id, pr_url)
+            self.state.complete_task(task_id, None)
             
             logger.info("="*60)
             logger.info(f"TASK COMPLETE: {task_id}")
-            if pr_url:
-                logger.info(f"PR URL: {pr_url}")
             logger.info("="*60)
             
             print(f"\n{'='*60}")
             print(f"✓ TASK COMPLETE: {task_id}")
-            if pr_url:
-                print(f"  PR: {pr_url}")
             print(f"{'='*60}\n")
 
             return True

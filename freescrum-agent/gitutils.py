@@ -340,3 +340,84 @@ def get_merged_branch_names() -> List[str]:
         return []
     
     return [b.strip() for b in stdout.split("\n") if b.strip()]
+
+
+def merge_branch_to_main(branch_name: str, delete_after: bool = True) -> bool:
+    """
+    Merge a feature branch into main/master.
+    
+    Args:
+        branch_name: Branch to merge
+        delete_after: Whether to delete the branch after merging
+    
+    Returns:
+        True if successful, False if there are conflicts
+    """
+    main = get_main_branch()
+    
+    # Checkout main
+    checkout_main()
+    
+    # Try to merge
+    code, stdout, stderr = run_git(
+        "merge", "--no-ff", "-m", f"Merge branch '{branch_name}' into {main}",
+        branch_name,
+        check=False
+    )
+    
+    if code != 0:
+        if "conflict" in stderr.lower() or "CONFLICT" in stdout.upper():
+            print(f"Merge conflict in {branch_name} - aborting merge")
+            abort_rebase()
+            return False
+        raise GitError(f"Merge failed: {stderr}")
+    
+    print(f"Successfully merged {branch_name} into {main}")
+    
+    # Delete the feature branch if requested
+    if delete_after:
+        delete_local_branch(branch_name)
+    
+    return True
+
+
+def delete_local_branch(branch_name: str, force: bool = False) -> bool:
+    """
+    Delete a local branch.
+    
+    Args:
+        branch_name: Branch to delete
+        force: Use -D instead of -d
+    
+    Returns:
+        True if successful
+    """
+    current = get_current_branch()
+    if current == branch_name:
+        checkout_main()
+    
+    cmd = ["branch", "-D" if force else "-d", branch_name]
+    run_git(*cmd)
+    print(f"Deleted local branch: {branch_name}")
+    return True
+
+
+def get_unmerged_commits(branch_name: str) -> List[str]:
+    """
+    Get commits on a branch that aren't in main.
+    
+    Args:
+        branch_name: Branch to check
+    
+    Returns:
+        List of commit hashes
+    """
+    main = get_main_branch()
+    _, stdout, _ = run_git(
+        "log", f"{main}..{branch_name}", "--format=%H", check=False
+    )
+    
+    if not stdout:
+        return []
+    
+    return [h.strip() for h in stdout.split("\n") if h.strip()]
