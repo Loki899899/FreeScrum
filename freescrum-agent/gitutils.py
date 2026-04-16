@@ -95,8 +95,18 @@ def create_branch(branch_name: str, base_branch: Optional[str] = None) -> bool:
         checkout_branch(branch_name)
         return False
 
-    run_git("checkout", "-b", branch_name, f"origin/{base_branch}")
-    print(f"Created and checked out branch: {branch_name}")
+    # Check if remote tracking exists
+    code, _, stderr = run_git("rev-parse", f"--verify", f"origin/{base_branch}", check=False)
+    
+    if code == 0 and not stderr:
+        # Remote tracking exists, use it
+        run_git("checkout", "-b", branch_name, f"origin/{base_branch}")
+        print(f"Created and checked out branch: {branch_name} (from origin/{base_branch})")
+    else:
+        # No remote, create from current HEAD
+        run_git("checkout", "-b", branch_name)
+        print(f"Created and checked out branch: {branch_name} (from HEAD)")
+    
     return True
 
 
