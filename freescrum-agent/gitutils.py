@@ -1,0 +1,282 @@
+"""
+Git utilities for branch management, commits, and PR creation.
+"""
+import subprocess
+import re
+from pathlib import Path
+from typing import Optional, Tuple
+
+from config import config
+
+
+class GitError(Exception):
+    """Git operation error."""
+    pass
+
+
+def run_git(*args, cwd: Optional[Path] = None, check: bool = True) -> Tuple[int, str, str]:
+    """
+    Run a git command.
+    
+    Returns:
+        Tuple of (return_code, stdout, stderr)
+    """
+    cmd = ["git"] + list(args)
+    working_dir = cwd or config.PROJECT_ROOT
+    
+    try:
+        result = subprocess.run(
+            cmd,
+            cwd=working_dir,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        
+        if check and result.returncode != 0:
+            raise GitError(f"Git command failed: {' '.join(cmd)}\n{result.stderr}")
+        
+        return result.returncode, result.stdout.strip(), result.stderr.strip()
+    
+    except FileNotFoundError:
+        raise GitError("Git not found. Is Git installed?")
+
+
+def get_current_branch() -> str:
+    """Get current branch name."""
+    _, stdout, _ = run_git("branch", "--show-current")
+    return stdout
+
+
+def get_main_branch() -> str:
+    """Get the main branch name (main or master)."""
+    _, stdout, _ = run_git("branch", "-a")
+    
+    if "main" in stdout:
+        return "main"
+    return "master"
+
+
+def is_clean() -> bool:
+    """Check if working directory is clean."""
+    _, stdout, _ = run_git("status", "--porcelain")
+    return len(stdout) == 0
+
+
+def has_uncommitted_changes() -> bool:
+    """Check if there are uncommitted changes."""
+    _, stdout, _ = run_git("status", "--porcelain")
+    return len(stdout) > 0
+
+
+def get_stash_status() -> bool:
+    """Check if there are stashed changes."""
+    code, stdout, _ = run_git("stash", "list")
+    return len(stdout) > 0
+
+
+def create_branch(branch_name: str, base_branch: Optional[str] = None) -> bool:
+    """
+    Create a new branch.
+    
+    Args:
+        branch_name: Name of the branch to create
+        base_branch: Base branch to branch from (default: main/master)
+    
+    Returns:
+        True if branch created, False if already exists
+    """
+    if base_branch is None:
+        base_branch = get_main_branch()
+
+    existing_branches, _, _ = run_git("branch", "--list")
+    if branch_name in existing_branches.split():
+        print(f"Branch '{branch_name}' already exists, checking out...")
+        checkout_branch(branch_name)
+        return False
+
+    run_git("checkout", "-b", branch_name, f"origin/{base_branch}")
+    print(f"Created and checked out branch: {branch_name}")
+    return True
+
+
+def checkout_branch(branch_name: str) -> None:
+    """Checkout an existing branch."""
+    run_git("checkout", branch_name)
+
+
+def checkout_main() -> None:
+    """Checkout main branch."""
+    run_git("checkout", get_main_branch())
+
+
+def commit(message: str, all: bool = True) -> Optional[str]:
+    """
+    Create a commit.
+    
+    Args:
+        message: Commit message
+        all: Stage all changes before committing
+    
+    Returns:
+        Commit hash if successful, None otherwise
+    """
+    if all:
+        run_git("add", "-A")
+    
+    code, _, stderr = run_git("commit", "-m", message, check=False)
+    
+    if code != 0:
+        if "nothing to commit" in stderr.lower():
+            print("Nothing to commit")
+            return None
+        raise GitError(f"Commit failed: {stderr}")
+    
+    _, stdout, _ = run_git("rev-parse", "HEAD")
+    print(f"Committed: {message[:50]}...")
+    return stdout
+
+
+def push_branch(branch_name: Optional[str] = None, force: bool = False) -> bool:
+    """
+    Push branch to remote.
+    
+    Args:
+        branch_name: Branch to push (default: current)
+        force: Force push
+    
+    Returns:
+        True if successful
+    """
+    if branch_name is None:
+        branch_name = get_current_branch()
+
+    cmd = ["push", "-u", "origin", branch_name]
+    if force:
+        cmd.insert(2, "--force")
+    
+    code, stdout, stderr = run_git(*cmd, check=False)
+    
+    if code != 0:
+        if "rejected" in stderr.lower():
+            print(f"Push rejected. Force push may be needed.")
+            return False
+        raise GitError(f"Push failed: {stderr}")
+    
+    print(f"Pushed branch: {branch_name}")
+    return True
+
+
+def get_remote_url() -> Optional[str]:
+    """Get the remote URL."""
+    _, stdout, _ = run_git("remote", "get-url", "origin")
+    return stdout if stdout else None
+
+
+def create_pr(
+    title: str,
+    body: str,
+    branch: Optional[str] = None,
+    base: Optional[str] = None
+) -> Optional[str]:
+    """
+    Create a pull request using gh CLI.
+    
+    Args:
+        title: PR title
+        body: PR description
+        branch: Branch name (default: current)
+        base: Base branch (default: main/master)
+    
+    Returns:
+        PR URL if successful, None otherwise
+    """
+    if branch is None:
+        branch = get_current_branch()
+    
+    if base is None:
+        base = get_main_branch()
+
+    cmd = [
+        "gh", "pr", "create",
+        "--title", title,
+        "--body", body,
+        "--base", base,
+    ]
+
+    try:
+        result = subprocess.run(
+            cmd,
+            cwd=config.PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        
+        pr_url = result.stdout.strip()
+        print(f"Created PR: {pr_url}")
+        return pr_url
+    
+    except FileNotFoundError:
+        print("GitHub CLI (gh) not found. PR not created.")
+        return None
+    except subprocess.CalledProcessError as e:
+        print(f"PR creation failed: {e.stderr}")
+        return None
+
+
+def abort_rebase() -> None:
+    """Abort an in-progress rebase."""
+    run_git("rebase", "--abort")
+
+
+def reset_hard(commit: str = "HEAD") -> None:
+    """Hard reset to a commit."""
+    run_git("reset", "--hard", commit)
+
+
+def get_commit_message() -> str:
+    """Get the most recent commit message."""
+    _, stdout, _ = run_git("log", "-1", "--format=%s")
+    return stdout
+
+
+def is_on_branch(branch_name: str) -> bool:
+    """Check if currently on specified branch."""
+    return get_current_branch() == branch_name
+
+
+def get_changed_files() -> list:
+    """Get list of changed files in working directory."""
+    _, stdout, _ = run_git("diff", "--name-only")
+    if not stdout:
+        _, stdout, _ = run_git("diff", "--cached", "--name-only")
+    
+    return stdout.split("\n") if stdout else []
+
+
+def get_branch_exists(branch_name: str) -> bool:
+    """Check if a branch exists locally or remotely."""
+    code_local, _, _ = run_git("rev-parse", "--verify", branch_name, check=False)
+    if code_local == 0:
+        return True
+    
+    code_remote, _, _ = run_git("rev-parse", "--verify", f"origin/{branch_name}", check=False)
+    return code_remote == 0
+
+
+def delete_branch(branch_name: str, force: bool = False) -> None:
+    """Delete a local branch."""
+    cmd = ["branch", "-D" if force else "-d", branch_name]
+    run_git(*cmd)
+
+
+def merge_to_main(message: Optional[str] = None) -> bool:
+    """Merge current branch to main/master."""
+    main = get_main_branch()
+    
+    checkout_main()
+    run_git("merge", "--no-ff", "-m", message or get_commit_message(), get_current_branch())
+    
+    push_branch(main)
+    return True
