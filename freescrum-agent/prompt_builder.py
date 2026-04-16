@@ -89,8 +89,8 @@ This project uses shadcn/ui v4 which is based on @base-ui-components:
    - chore: - Maintenance
 
 4. **Update documentation after every feature**
-   - docs/features/{feature}.md
-   - docs/api/{endpoint}.md
+   - docs/features/{{feature}}.md
+   - docs/api/{{endpoint}}.md
    - ROADMAP.md (mark feature complete with ✅)
 
 5. **Frontend components location**: src/components/
