@@ -13,7 +13,8 @@ env/
 # State files
 state.json
 *.lock
-_ratelimit.json
+*.lock
+*_ratelimit.json
 
 # Logs
 *.log
